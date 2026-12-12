@@ -1,4 +1,4 @@
-const CACHE = 'xmas-2026-v1';
+const CACHE = 'xmas-2026-v2';
 const ASSETS = ['./', './styles.css', './app.js', './manifest.webmanifest', './icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
