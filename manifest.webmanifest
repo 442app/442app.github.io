@@ -1,0 +1,15 @@
+{
+  "name": "Merry Christmas · 给邵奕蒙的小礼物",
+  "short_name": "圣诞快乐",
+  "description": "一封会下雪的圣诞信",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
