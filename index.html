@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="圣诞快乐">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <title>Merry Christmas · 给邵奕蒙的小礼物</title>
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Ma+Shan+Zheng&display=swap">
 <link rel="stylesheet" href="styles.css">
@@ -65,7 +71,7 @@
         <ellipse cx="200" cy="404" rx="156" ry="26" fill="url(#ground)"/>
         <ellipse cx="200" cy="401" rx="132" ry="12" fill="#0a1a2c" opacity=".55"/>
 
-        <!-- 光晕 -->
+        <!-- 光罩 -->
         <circle cx="200" cy="70" r="92" fill="url(#halo)"/>
 
         <!-- 树干 -->
@@ -236,6 +242,13 @@
   </button>
 </div>
 
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
 <script src="app.js"></script>
 </body>
 </html>
