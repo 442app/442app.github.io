@@ -267,12 +267,12 @@
     });
   }
 
-  /* ---------- 音乐（代码合成 Jingle Bells） ---------- */
+  /* ---------- 音乐（代码合成的 Jingle Bells，带和弦与铃铛） ---------- */
   var FREQ = {
-    'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
-    'G4': 392.00, 'A4': 440.00, 'B4': 493.88, 'C5': 523.25
+    'C3':130.81,'D3':146.83,'E3':164.81,'F3':174.61,'G3':196.00,'A3':220.00,'B3':246.94,
+    'C4':261.63,'D4':293.66,'E4':329.63,'F4':349.23,'G4':392.00,'A4':440.00,'B4':493.88,'C5':523.25
   };
-  var BEAT = 0.31;
+  var BEAT = 0.33;
   var melody = [
     ['E4',1],['E4',1],['E4',2],
     ['E4',1],['E4',1],['E4',2],
@@ -288,10 +288,16 @@
     ['G4',1],['G4',1],['F4',1],['D4',1],['C4',4]
   ];
 
-  var audioCtx = null;
-  var master = null;
-  var playing = false;
-  var loopTimer = null;
+  var CHORDS = {
+    'C':  ['C3','E3','G3'],
+    'F':  ['F3','A3','C4'],
+    'G7': ['G3','B3','D4','F4']
+  };
+  var BASS = { 'C':'C3', 'F':'F3', 'G7':'G3' };
+  var PROG = ['C','C','C','G7','F','C','G7','C','C','C','C','G7','F','C','G7','C'];
+
+  var audioCtx = null, master = null, comp = null, noiseBuf = null;
+  var playing = false, loopTimer = null;
   var musicBtn = document.getElementById('musicBtn');
   var musicTip = document.getElementById('musicTip');
 
@@ -300,54 +306,87 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       audioCtx = new AC();
+      comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 20;
+      comp.ratio.value = 5;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.25;
       master = audioCtx.createGain();
-      master.gain.value = 0.55;
-      master.connect(audioCtx.destination);
+      master.gain.value = 1;
+      master.connect(comp);
+      comp.connect(audioCtx.destination);
     }
     return true;
   }
 
-  function scheduleNote(name, time, dur){
-    var freq = FREQ[name];
-    if (!freq) return;
-
+  function tone(freq, time, dur, type, peak, attack){
     var osc = audioCtx.createOscillator();
-    var gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.exponentialRampToValueAtTime(0.1, time + 0.014);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.14, dur * 0.95));
-    osc.connect(gain);
-    gain.connect(master);
+    var g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(peak, time + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    osc.connect(g);
+    g.connect(master);
     osc.start(time);
-    osc.stop(time + dur + 0.06);
+    osc.stop(time + dur + 0.05);
+  }
 
-    var osc2 = audioCtx.createOscillator();
-    var gain2 = audioCtx.createGain();
-    osc2.type = 'sine';
-    osc2.frequency.value = freq * 2;
-    gain2.gain.setValueAtTime(0.0001, time);
-    gain2.gain.exponentialRampToValueAtTime(0.032, time + 0.01);
-    gain2.gain.exponentialRampToValueAtTime(0.0001, time + Math.min(0.3, dur));
-    osc2.connect(gain2);
-    gain2.connect(master);
-    osc2.start(time);
-    osc2.stop(time + Math.min(0.34, dur) + 0.05);
+  function bell(time, peak){
+    if (!noiseBuf){
+      var len = Math.floor(audioCtx.sampleRate * 0.22);
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var k = 0; k < len; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / len, 3);
+    }
+    var src = audioCtx.createBufferSource();
+    src.buffer = noiseBuf;
+    var hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 5400;
+    var g = audioCtx.createGain();
+    g.gain.value = peak;
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(master);
+    src.start(time);
   }
 
   function playLoop(){
     if (!playing || !audioCtx) return;
-    var t = audioCtx.currentTime + 0.12;
-    var start = t;
-    for (var i = 0; i < melody.length; i++){
-      var note = melody[i];
-      var dur = note[1] * BEAT;
-      scheduleNote(note[0], t, dur);
+    var t0 = audioCtx.currentTime + 0.1;
+    var t = t0;
+    var i;
+
+    for (i = 0; i < melody.length; i++){
+      var n = melody[i];
+      var dur = n[1] * BEAT;
+      var f = FREQ[n[0]];
+      tone(f, t, Math.max(0.18, dur * 0.92), 'triangle', 0.30, 0.012);
+      tone(f * 2, t, Math.max(0.12, dur * 0.5), 'sine', 0.09, 0.008);
       t += dur;
     }
-    var total = (t - start) * 1000;
-    loopTimer = setTimeout(playLoop, Math.max(200, total - 80));
+    var total = t - t0;
+
+    for (i = 0; i < PROG.length; i++){
+      var start = t0 + i * 4 * BEAT;
+      if (start >= t0 + total - 0.01) break;
+      var chord = CHORDS[PROG[i]];
+      for (var c = 0; c < chord.length; c++){
+        tone(FREQ[chord[c]], start, 4 * BEAT * 0.98, 'sine', 0.055, 0.09);
+      }
+    }
+
+    var nb = Math.floor(total / BEAT);
+    for (i = 0; i < nb; i++){
+      var bar = Math.floor(i / 4) % PROG.length;
+      tone(FREQ[BASS[PROG[bar]]], t0 + i * BEAT, BEAT * 0.85, 'triangle', 0.13, 0.01);
+      bell(t0 + i * BEAT, i % 2 === 0 ? 0.09 : 0.045);
+    }
+
+    loopTimer = setTimeout(playLoop, Math.max(250, total * 1000 - 90));
   }
 
   musicBtn.addEventListener('click', function(){
@@ -359,14 +398,13 @@
 
     if (playing){
       master.gain.cancelScheduledValues(audioCtx.currentTime);
-      master.gain.setValueAtTime(0.55, audioCtx.currentTime);
+      master.gain.setValueAtTime(0.9, audioCtx.currentTime);
       playLoop();
     } else {
       if (loopTimer) { clearTimeout(loopTimer); loopTimer = null; }
       master.gain.cancelScheduledValues(audioCtx.currentTime);
       master.gain.setValueAtTime(master.gain.value, audioCtx.currentTime);
-      master.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      master.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
     }
   });
-
 })();
