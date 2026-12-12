@@ -152,7 +152,7 @@
   foldBtn.addEventListener('click', closeEnvelope);
 
   /* ---------- 祝福卡 ---------- */
-  var blessings = [
+  var blessings = (window.XMAS_BLESSINGS && window.XMAS_BLESSINGS.length) ? window.XMAS_BLESSINGS : [
     '愿你被世界温柔以待，也永远有重新出发的勇气。',
     '今年的遗憾，都是明年惊喜的铺垫。',
     '愿你想要的，都会悄悄出现在圣诞树下。',
